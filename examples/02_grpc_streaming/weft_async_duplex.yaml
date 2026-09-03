@@ -1,0 +1,10 @@
+type: proto
+files:
+  - echo.proto
+service: echo.v1.EchoService
+method: StreamEcho
+target: localhost:50051
+rps: 300
+concurrency: 8
+duration: 5s
+stream_mode: async-duplex

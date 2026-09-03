@@ -1,0 +1,8 @@
+type: ws
+files:
+  - ws_spec.yaml
+target: ws://localhost:8080/ws
+rps: 250
+concurrency: 8
+duration: 5s
+stream_mode: async-duplex

@@ -1,0 +1,15 @@
+files:
+  - order.proto
+service: order.v1.OrderService
+method: CreateOrder
+target: localhost:50051
+concurrency: 32
+hunter:
+  enabled: true
+  start_rps: 50
+  step_rps: 50
+  step_duration: 1s
+  max_rps: 1000
+  slo:
+    latency_p99: 100ms
+    error_rate: 0.01

@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package cluster.v1;
+
+option go_package = "github.com/baibeicha/weftloom/pkg/cluster/pb";
+
+import "proto/cluster/control.proto";
+
+enum JobState {
+  JOB_STATE_UNSPECIFIED = 0;
+  JOB_STATE_PENDING = 1;
+  JOB_STATE_VALIDATING = 2;
+  JOB_STATE_ASSIGNING = 3;
+  JOB_STATE_WAITING_READY = 4;
+  JOB_STATE_SCHEDULED = 5;
+  JOB_STATE_RUNNING = 6;
+  JOB_STATE_FINISHING = 7;
+  JOB_STATE_COMPLETED = 8;
+  JOB_STATE_FAILED = 9;
+  JOB_STATE_CANCELLED = 10;
+}
+
+message WorkerJobStatus {
+  string worker_id = 1;
+  string state = 2;
+  int64 assigned_rps = 3;
+  int64 effective_rps = 4;
+  double current_rps = 5;
+  int64 messages_sent = 6;
+  int64 messages_received = 7;
+  int64 errors_count = 8;
+  string error_message = 9;
+}
+
+message SummaryReport {
+  string run_id = 1;
+  int64 duration_ms = 2;
+  int64 target_rps = 3;
+  double actual_rps = 4;
+  double current_rps = 5;
+  double rps_deviation_percent = 6;
+  int64 streams_opened = 7;
+  int64 streams_closed = 8;
+  int64 active_streams = 9;
+  int64 messages_sent = 10;
+  int64 messages_received = 11;
+  int64 total_errors = 12;
+  double success_rate = 13;
+  int64 latency_min_micros = 14;
+  int64 latency_mean_micros = 15;
+  int64 latency_p50_micros = 16;
+  int64 latency_p90_micros = 17;
+  int64 latency_p95_micros = 18;
+  int64 latency_p99_micros = 19;
+  int64 latency_p999_micros = 20;
+  int64 latency_max_micros = 21;
+  int64 raw_latency_min_micros = 22;
+  int64 raw_latency_mean_micros = 23;
+  int64 raw_latency_p50_micros = 24;
+  int64 raw_latency_p90_micros = 25;
+  int64 raw_latency_p95_micros = 26;
+  int64 raw_latency_p99_micros = 27;
+  int64 raw_latency_p999_micros = 28;
+  int64 raw_latency_max_micros = 29;
+  int64 schedule_lag_p95_micros = 30;
+  int64 schedule_lag_max_micros = 31;
+  map<string, int64> errors = 32;
+  map<string, int64> error_classes = 33;
+  map<string, EndpointMetrics> per_endpoint = 34;
+  int64 lost_batches = 35;
+  int64 capacity_deficit_rps = 36;
+}
+
+message SubmitJobRequest {
+  string job_config_yaml = 1;
+  SpecBundle spec_bundle = 2;
+  string allocator_algorithm = 3; // "equal", "capacity", "labels"
+  string capacity_mode = 4;        // "strict", "best_effort", "capped"
+  map<string, string> target_labels = 5;
+}
+
+message StopJobRequest {
+  string job_id = 1;
+  string reason = 2;
+  bool force = 3;
+}
+
+message StopJobResponse {
+  string job_id = 1;
+  bool stopped = 2;
+  string message = 3;
+}
+
+message GetJobStatusRequest {
+  string job_id = 1;
+}
+
+message WatchJobRequest {
+  string job_id = 1;
+}
+
+message JobStatusResponse {
+  string job_id = 1;
+  JobState state = 2;
+  string error_message = 3;
+  int64 requested_rps = 4;
+  int64 effective_rps = 5;
+  int64 start_time_unix_nano = 6;
+  int64 duration_ms = 7;
+  int64 epoch = 8;
+  map<string, WorkerJobStatus> workers = 9;
+  SummaryReport summary = 10;
+}
+
+message GetClusterStatusRequest {}
+
+message WatchClusterRequest {}
+
+message ClusterWorkerInfo {
+  NodeInfo node_info = 1;
+  WorkerLimits limits = 2;
+  WorkerPressure current_pressure = 3;
+  string state = 4; // "READY", "BUSY", "DEAD"
+  string current_job_id = 5;
+  int64 last_heartbeat_unix_nano = 6;
+}
+
+message ClusterStatusResponse {
+  map<string, ClusterWorkerInfo> workers = 1;
+  int32 active_workers_count = 2;
+  int64 total_cluster_rps_capacity = 3;
+  int32 active_jobs_count = 4;
+  repeated string active_job_ids = 5;
+}
+
+// ControllerService provides client/CLI control and observability.
+service ControllerService {
+  rpc SubmitJob(SubmitJobRequest) returns (JobStatusResponse);
+  rpc StopJob(StopJobRequest) returns (StopJobResponse);
+  rpc GetJobStatus(GetJobStatusRequest) returns (JobStatusResponse);
+  rpc WatchJob(WatchJobRequest) returns (stream JobStatusResponse);
+  rpc GetClusterStatus(GetClusterStatusRequest) returns (ClusterStatusResponse);
+  rpc WatchCluster(WatchClusterRequest) returns (stream ClusterStatusResponse);
+}

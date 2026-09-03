@@ -1,0 +1,9 @@
+type: proto
+files:
+  - order.proto
+service: order.v1.OrderService
+method: StreamOrderEvents
+target: localhost:50051
+concurrency: 4
+duration: 5s
+timeout: 2s

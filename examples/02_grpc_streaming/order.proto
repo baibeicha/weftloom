@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package order.v1;
+
+message OrderItem {
+  string product_id = 1;
+  string name = 2;
+  int32 quantity = 3;
+  double price = 4;
+}
+
+message CreateOrderRequest {
+  string user_id = 1;
+  repeated OrderItem items = 2;
+  string notes = 3;
+}
+
+message OrderResponse {
+  string id = 1;
+  string user_id = 2;
+  repeated OrderItem items = 3;
+  double total_price = 4;
+  string status = 5;
+  int64 created_at = 6;
+  int64 updated_at = 7;
+}
+
+message StreamOrderEventsRequest {
+  string order_id = 1;
+}
+
+message OrderEvent {
+  string order_id = 1;
+  string event_type = 2;
+  string old_status = 3;
+  string new_status = 4;
+  int64 timestamp = 5;
+}
+
+service OrderService {
+  rpc CreateOrder(CreateOrderRequest) returns (OrderResponse);
+  rpc StreamOrderEvents(StreamOrderEventsRequest) returns (stream OrderEvent);
+}

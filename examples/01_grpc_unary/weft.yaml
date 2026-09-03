@@ -1,0 +1,11 @@
+type: proto
+files:
+  - order.proto
+service: order.v1.OrderService
+method: CreateOrder
+target: localhost:50051
+rps: 150
+concurrency: 10
+duration: 5s
+seed: 42
+timeout: 2s

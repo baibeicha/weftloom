@@ -1,0 +1,24 @@
+files:
+  - order.proto
+target: localhost:50051
+count: 20
+concurrency: 4
+scenarios:
+  - name: ECommerceOrderLifecycle
+    weight: 1
+    steps:
+      - service: order.v1.OrderService
+        method: CreateOrder
+        captures:
+          created_order_id: response.id
+      - service: order.v1.OrderService
+        method: GetOrder
+        templates:
+          id: state.created_order_id
+      - service: order.v1.OrderService
+        method: UpdateOrderStatus
+        templates:
+          id: state.created_order_id
+          status: "'PAID'"
+      - service: order.v1.OrderService
+        method: ListOrders

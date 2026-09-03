@@ -1,0 +1,8 @@
+type: ws
+files:
+  - ws_spec.yaml
+target: ws://localhost:8080/ws
+rps: 400
+concurrency: 10
+duration: 5s
+stream_mode: fire-and-forget

@@ -1,0 +1,8 @@
+type: ws
+files:
+  - ws_spec.yaml
+target: ws://localhost:8080/ws
+rps: 100
+concurrency: 5
+duration: 5s
+stream_mode: ping-pong

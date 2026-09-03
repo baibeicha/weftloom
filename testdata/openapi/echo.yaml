@@ -1,0 +1,49 @@
+openapi: 3.0.0
+info:
+  title: Echo REST API
+  version: "1.0.0"
+servers:
+  - url: http://localhost:8080
+paths:
+  /echo:
+    post:
+      summary: Echoes back the request payload
+      operationId: echoPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EchoRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EchoResponse'
+
+components:
+  schemas:
+    EchoRequest:
+      type: object
+      required:
+        - id
+        - text
+        - count
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        count:
+          type: integer
+    EchoResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        count:
+          type: integer

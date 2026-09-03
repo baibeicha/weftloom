@@ -1,0 +1,11 @@
+type: openapi
+files:
+  - openapi.yaml
+service: DefaultService
+method: createOrder
+target: http://localhost:8080
+rps: 120
+concurrency: 10
+duration: 5s
+seed: 123
+timeout: 2s

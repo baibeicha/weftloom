@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package order.v1;
+
+option go_package = "github.com/baibeicha/weftloom/internal/testutil/echoserver/pb";
+
+message OrderItem {
+  string product_id = 1;
+  string name = 2;
+  int32 quantity = 3;
+  double price = 4;
+}
+
+message CreateOrderRequest {
+  string user_id = 1;
+  repeated OrderItem items = 2;
+  string notes = 3;
+}
+
+message OrderResponse {
+  string id = 1;
+  string user_id = 2;
+  repeated OrderItem items = 3;
+  double total_price = 4;
+  string status = 5; // PENDING, PAID, SHIPPED, CANCELLED
+  int64 created_at = 6;
+  int64 updated_at = 7;
+}
+
+message GetOrderRequest {
+  string id = 1;
+}
+
+message UpdateOrderStatusRequest {
+  string id = 1;
+  string status = 2; // PAID, SHIPPED, CANCELLED
+}
+
+message ListOrdersRequest {
+  string user_id = 1;
+  string status = 2;
+  int32 limit = 3;
+}
+
+message ListOrdersResponse {
+  repeated OrderResponse orders = 1;
+  int32 total = 2;
+}
+
+message StreamOrderEventsRequest {
+  string order_id = 1;
+}
+
+message OrderEvent {
+  string order_id = 1;
+  string event_type = 2; // STATUS_CHANGED, PAYMENT_RECEIVED, DISPATCHED
+  string old_status = 3;
+  string new_status = 4;
+  int64 timestamp = 5;
+}
+
+service OrderService {
+  // CreateOrder creates a new order in the in-memory store.
+  rpc CreateOrder(CreateOrderRequest) returns (OrderResponse);
+
+  // GetOrder retrieves an order by its unique ID.
+  rpc GetOrder(GetOrderRequest) returns (OrderResponse);
+
+  // UpdateOrderStatus updates the status of an existing order.
+  rpc UpdateOrderStatus(UpdateOrderStatusRequest) returns (OrderResponse);
+
+  // ListOrders returns stored orders matching optional filters.
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+
+  // StreamOrderEvents streams simulated lifecycle events for an order (Server Streaming).
+  rpc StreamOrderEvents(StreamOrderEventsRequest) returns (stream OrderEvent);
+}

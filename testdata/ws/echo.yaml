@@ -1,0 +1,10 @@
+websocket:
+  url: ws://localhost:8080/ws
+  headers:
+    X-Test: "weftloom"
+  mode: ping_pong
+  messages:
+    - template: '{"type":"ping","id":"{{uuid}}","ts":"{{now_unix_nano}}"}'
+      match:
+        request_field: "id"
+        response_field: "id"

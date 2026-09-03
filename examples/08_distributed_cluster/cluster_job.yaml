@@ -1,0 +1,8 @@
+target: "localhost:50051"
+service: "order.v1.OrderService"
+method: "CreateOrder"
+type: "proto"
+rps: 400
+concurrency: 20
+duration: "6s"
+seed: 999

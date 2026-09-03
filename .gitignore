@@ -1,2 +1,8 @@
-.idea
-dev_plan.md
+.idea/
+bin/
+*.exe
+*.log
+*.pprof
+coverage.out
+report.html
+summary.json

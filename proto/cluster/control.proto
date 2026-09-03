@@ -1,0 +1,228 @@
+syntax = "proto3";
+
+package cluster.v1;
+
+option go_package = "github.com/baibeicha/weftloom/pkg/cluster/pb";
+
+// NodeInfo describes a worker node's hardware and environment.
+message NodeInfo {
+  string worker_id = 1;
+  string version = 2;
+  string addr = 3;
+  int32 cpu_count = 4;
+  uint64 memory_bytes = 5;
+  string os = 6;
+  string arch = 7;
+  map<string, string> labels = 8;
+}
+
+// WorkerLimits defines local limits configured on the worker.
+message WorkerLimits {
+  int64 max_rps = 1;
+  int32 max_senders = 2;
+  int32 max_inflight = 3;
+  int32 max_connections = 4;
+  int32 max_streams = 5;
+  double cpu_budget = 6;
+}
+
+// WorkerPressure conveys live overload signals from the worker.
+message WorkerPressure {
+  string worker_id = 1;
+  int32 sender_queue_depth = 2;
+  int64 schedule_lag_ms = 3;
+  int64 dropped_events = 4;
+  bool saturated = 5;
+}
+
+// SpecBundle packages specification files with a verification hash.
+message SpecBundle {
+  map<string, bytes> files = 1;
+  string spec_type = 2;
+  repeated string entrypoints = 3;
+  string spec_hash = 4;
+}
+
+// Assignment defines the slice of work allocated to a specific worker.
+message Assignment {
+  string job_id = 1;
+  int64 epoch = 2;
+  string worker_id = 3;
+  int32 worker_index = 4;
+  int32 workers_total = 5;
+  int64 target_rps = 6;
+  int32 max_senders = 7;
+  int32 max_inflight = 8;
+  int32 max_connections = 9;
+  int32 max_streams = 10;
+  int64 seed = 11;
+  int64 start_time_unix_nano = 12;
+  int64 duration_ms = 13;
+  string spec_hash = 14;
+  SpecBundle spec_bundle = 15;
+  string job_config_yaml = 16;
+}
+
+// HistogramData serializes HDR histogram statistics.
+message HistogramData {
+  int64 min_micros = 1;
+  int64 max_micros = 2;
+  int64 mean_micros = 3;
+  int64 p50_micros = 4;
+  int64 p90_micros = 5;
+  int64 p95_micros = 6;
+  int64 p99_micros = 7;
+  int64 p999_micros = 8;
+  int64 total_count = 9;
+  bytes hdr_snapshot = 10;
+}
+
+// EndpointMetrics contains statistics for a specific endpoint/method.
+message EndpointMetrics {
+  string operation = 1;
+  int64 messages_sent = 2;
+  int64 messages_received = 3;
+  int64 errors = 4;
+  HistogramData latency = 5;
+  HistogramData raw_latency = 6;
+}
+
+// EventBatch is a periodic batch of metrics emitted by a worker.
+message EventBatch {
+  string job_id = 1;
+  string worker_id = 2;
+  int64 epoch = 3;
+  int64 sequence = 4;
+  int64 window_start_unix_nano = 5;
+  int64 window_end_unix_nano = 6;
+  map<string, int64> counters = 7;
+  map<string, HistogramData> histograms = 8;
+  map<string, int64> errors = 9;
+  map<string, int64> error_classes = 10;
+  map<string, EndpointMetrics> endpoints = 11;
+}
+
+// Worker -> Controller messages
+message Hello {
+  NodeInfo node_info = 1;
+  WorkerLimits limits = 2;
+  string current_job_id = 3;
+  int64 current_epoch = 4;
+}
+
+message Heartbeat {
+  string worker_id = 1;
+  int64 timestamp_unix_nano = 2;
+  WorkerPressure pressure = 3;
+  string active_job_id = 4;
+  int64 active_epoch = 5;
+}
+
+message AssignmentReady {
+  string job_id = 1;
+  int64 epoch = 2;
+  string worker_id = 3;
+  int64 effective_rps = 4;
+  int32 effective_senders = 5;
+  int32 effective_inflight = 6;
+  int32 effective_connections = 7;
+  int32 effective_streams = 8;
+}
+
+message AssignmentFailed {
+  string job_id = 1;
+  int64 epoch = 2;
+  string worker_id = 3;
+  string error_message = 4;
+}
+
+message JobStarted {
+  string job_id = 1;
+  int64 epoch = 2;
+  string worker_id = 3;
+  int64 actual_start_time_unix_nano = 4;
+}
+
+message JobFinished {
+  string job_id = 1;
+  int64 epoch = 2;
+  string worker_id = 3;
+  string reason = 4;
+  EventBatch final_batch = 5;
+}
+
+message Goodbye {
+  string worker_id = 1;
+  string reason = 2;
+}
+
+// Controller -> Worker messages
+message Welcome {
+  string controller_version = 1;
+  string session_id = 2;
+  int64 heartbeat_interval_ms = 3;
+}
+
+message PrepareAssignment {
+  Assignment assignment = 1;
+}
+
+message StartJob {
+  string job_id = 1;
+  int64 epoch = 2;
+  int64 start_time_unix_nano = 3;
+}
+
+message StopJob {
+  string job_id = 1;
+  int64 epoch = 2;
+  string reason = 3;
+  bool force = 4;
+}
+
+message UpdateAssignment {
+  Assignment assignment = 1;
+}
+
+message Ping {
+  int64 timestamp_unix_nano = 1;
+}
+
+message Ack {
+  string reply_to = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+// Envelope messages for bi-directional stream
+message WorkerMessage {
+  oneof payload {
+    Hello hello = 1;
+    Heartbeat heartbeat = 2;
+    AssignmentReady assignment_ready = 3;
+    AssignmentFailed assignment_failed = 4;
+    JobStarted job_started = 5;
+    JobFinished job_finished = 6;
+    EventBatch event_batch = 7;
+    WorkerPressure worker_pressure = 8;
+    Goodbye goodbye = 9;
+    Ack ack = 10;
+  }
+}
+
+message ControllerMessage {
+  oneof payload {
+    Welcome welcome = 1;
+    PrepareAssignment prepare_assignment = 2;
+    StartJob start_job = 3;
+    StopJob stop_job = 4;
+    UpdateAssignment update_assignment = 5;
+    Ping ping = 6;
+    Ack ack = 7;
+  }
+}
+
+// ControlPlaneService coordinates workers and controller.
+service ControlPlaneService {
+  rpc Connect(stream WorkerMessage) returns (stream ControllerMessage);
+}
